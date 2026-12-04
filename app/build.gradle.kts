@@ -77,6 +77,8 @@ android {
             isIncludeAndroidResources = true
             all {
                 it.maxHeapSize = "4g"
+                // Mintegral's SDK ships bytecode the JVM verifier rejects under Robolectric (not on devices)
+                it.jvmArgs("-noverify")
                 it.systemProperty("roborazzi.test.record", "true")
                 it.systemProperty("robolectric.graphicsMode", "NATIVE")
                 it.testLogging { events("passed", "failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
