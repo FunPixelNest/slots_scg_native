@@ -46,12 +46,17 @@ The owner writes in English and Telugu (Telugu in Latin script); reply in Englis
 - **Firebase** (Analytics, Crashlytics, Remote Config) is applied only when `app/google-services.json` exists.
 - **App icon:** "777 SLOTS" (store_assets/icons/icon_777.png), adaptive + legacy mipmaps.
 
+## Done for release (Dec 2026)
+- Google Play Billing (`data/Billing.kt`, PlayBilling): consumables coins_1..coins_6, welcome_offer, piggy_bank;
+  Robolectric tests use PlaceholderBilling. UMP consent before AdMob starts; "Ad privacy options" in Settings.
+- Settings links: https://www.funpixelnest.com/funpixel-slots/privacy-policy.html and /terms.html
+  (pages in FunPixelNest/funpixelnest-website, branch claude/practical-fermat-xk00ny; live after merge to main).
+- compileSdk/targetSdk 36 (AGP 8.11.1), android:appCategory="game".
+- store_assets/feature_graphic.png and store_assets/PLAY_LISTING.md (listing text, Play Console answers, products).
+- CI tag `[no-publish]`: full checks and build, but the test APK release is not replaced.
+
 ## Pending for release
-Code (Claude): Google Play Billing (store currently uses `PlaceholderBilling` that grants coins for free!),
-UMP consent for ads (GDPR), privacy policy link in Settings, signed release AAB (R8 rules for ads/Firebase untested),
-check AAB size (~155 MB debug APK), targetSdk to Play's current requirement, full CI + device test,
-Play feature graphic 1024x500, privacy policy page + app-ads.txt (website repo FunPixelNest/funpixelnest-website).
-Owner: google-services.json, AdMob app id + 3 unit ids + mediation setup, upload keystore, final app name,
-company name/address/support email/website, confirm in-app products (coins_1..coins_6 $0.99-$39.99,
-welcome_offer $4.99, piggy_bank $2.99), Play account type (closed test 12 testers x 14 days for new personal
-accounts), release countries, Play Console forms (content rating: simulated gambling 18+, data safety, ads).
+Claude: signed release AAB + size check (owner said later), device test.
+Owner: google-services.json, AdMob app id + 3 unit ids + mediation + GDPR/US messages in AdMob, AppLovin line in
+app-ads.txt, upload keystore, create the in-app products in Play Console, merge the website branch, Play Console
+forms (answers in store_assets/PLAY_LISTING.md), closed test if the account needs it.
