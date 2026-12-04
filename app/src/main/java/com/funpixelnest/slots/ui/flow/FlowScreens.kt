@@ -308,7 +308,7 @@ fun StoreSheet(graph: AppGraph, onClose: () -> Unit) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 14.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OfferCard(graph) { bought = Store.welcomeOffer(graph.player.level); shower++ }
                 if (tab == 0) {
-                    Store.packs(graph.player.level).chunked(2).forEach { row ->
+                    Store.packs(graph.player.level).map { it.copy(price = graph.billing.price(it.id) ?: it.price) }.chunked(2).forEach { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             row.forEach { p -> PackCard(p, Modifier.weight(1f)) { graph.billing.buy(p.id) { graph.player.grant(p.coins); bought = p; shower++ } } }
                         }
@@ -336,7 +336,7 @@ fun StoreSheet(graph: AppGraph, onClose: () -> Unit) {
 
 @Composable
 private fun OfferCard(graph: AppGraph, onBought: () -> Unit) {
-    val p = Store.welcomeOffer(graph.player.level)
+    val p = Store.welcomeOffer(graph.player.level).let { it.copy(price = graph.billing.price(it.id) ?: it.price) }
     Box(
         Modifier.fillMaxWidth().height(132.dp)
             .shadow(16.dp, RoundedCornerShape(22.dp), spotColor = Skin.Ruby)
@@ -487,10 +487,10 @@ fun PiggyBankDialog(graph: AppGraph, onClose: () -> Unit) {
             }
             Spacer(Modifier.height(16.dp))
             SkinButton(
-                if (graph.player.canBreakPiggy()) "BREAK IT · ${Rewards.PIGGY_PRICE}" else "KEEP SPINNING TO FILL",
+                if (graph.player.canBreakPiggy()) "BREAK IT · ${graph.billing.price(com.funpixelnest.slots.data.Products.PIGGY_BANK) ?: Rewards.PIGGY_PRICE}" else "KEEP SPINNING TO FILL",
                 Modifier.fillMaxWidth().height(54.dp), tone = SkinTone.Gold, textSize = 16.sp, enabled = graph.player.canBreakPiggy(),
             ) {
-                graph.billing.buy("piggy_bank") {
+                graph.billing.buy(com.funpixelnest.slots.data.Products.PIGGY_BANK) {
                     val amount = graph.player.piggy
                     graph.player.grant(amount)
                     graph.player.piggy = 0

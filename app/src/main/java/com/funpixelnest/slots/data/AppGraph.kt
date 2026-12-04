@@ -287,7 +287,21 @@ class AppGraph(context: Context) {
     /** Rewarded videos (AdMob + mediation, falling back to the placeholder video). */
     val ads: RewardedAds = adManager
     val interstitials = com.funpixelnest.slots.ads.InterstitialRules(adManager, remote)
-    val billing: Billing = PlaceholderBilling()
+    /** Google Play Billing in the app; an instant stand-in under Robolectric screenshot tests. */
+    val billing: Billing =
+        if (com.funpixelnest.slots.ads.isRobolectric) PlaceholderBilling() else PlayBilling(app, ::fulfill)
+
+    /** Grants a purchase that completed while no screen was waiting for it (e.g. after a restart). */
+    private fun fulfill(productId: String) {
+        val level = player.level
+        val coins = when (productId) {
+            Products.WELCOME_OFFER -> com.funpixelnest.slots.engine.Store.welcomeOffer(level).coins
+            Products.PIGGY_BANK -> player.piggy.also { player.piggy = 0 }
+            else -> com.funpixelnest.slots.engine.Store.packs(level).firstOrNull { it.id == productId }?.coins ?: 0L
+        }
+        if (coins > 0) player.grant(coins)
+        analytics.log("purchase_restored", "product" to productId)
+    }
 
     /** Store / piggy bank sheet shown above the current screen. */
     var overlay by androidx.compose.runtime.mutableStateOf<Overlay?>(null)

@@ -54,12 +54,13 @@ jobs:
         run: ./gradlew :app:assembleDebug --stacktrace
 
       - uses: actions/upload-artifact@v4
+        if: "!contains(github.event.head_commit.message, '[no-publish]')"
         with:
           name: slots-debug-apk
           path: app/build/outputs/apk/debug/*.apk
 
       - name: Publish the test APK as a GitHub release (direct download link)
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && !contains(github.event.head_commit.message, '[no-publish]')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

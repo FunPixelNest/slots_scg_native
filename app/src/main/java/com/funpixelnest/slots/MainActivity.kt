@@ -38,6 +38,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // ads (AdMob + mediation) and Remote Config start with the app
         graph.adManager.start(this)
+        (graph.billing as? com.funpixelnest.slots.data.PlayBilling)?.attach(this)
         graph.remote.fetch()
         graph.analytics.log("app_open")
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -94,6 +95,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         graph.adManager.attach(this)
+        (graph.billing as? com.funpixelnest.slots.data.PlayBilling)?.attach(this)
         graph.sound.onResume()
     }
 

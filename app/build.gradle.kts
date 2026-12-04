@@ -23,12 +23,12 @@ val themePacks = rootDir.resolve("themes").listFiles { f -> f.isDirectory && f.n
 
 android {
     namespace = "com.funpixelnest.slots"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.funpixelnest.slots"
         minSdk = 24
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 1
         versionName = "1.0.0"
         manifestPlaceholders["admobAppId"] = adProp("appId", "ca-app-pub-3940256099942544~3347511713")
@@ -102,6 +102,11 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
+
+    // In-app purchases (coin packs, welcome offer, piggy bank)
+    implementation(libs.billing.ktx)
+    // Ad consent (GDPR / UK / US states) via Google's User Messaging Platform
+    implementation(libs.ump)
 
     // Ads: AdMob + mediation adapters (AppLovin, Unity, Mintegral, Liftoff/Vungle)
     implementation(libs.play.services.ads)

@@ -7,6 +7,9 @@ import com.funpixelnest.slots.BuildConfig
 import com.funpixelnest.slots.data.PlaceholderRewardedAds
 import com.funpixelnest.slots.data.RewardedAds
 import com.google.android.gms.ads.AdError
+import com.google.android.ump.ConsentInformation
+import com.google.android.ump.ConsentRequestParameters
+import com.google.android.ump.UserMessagingPlatform
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.FullScreenContentCallback
 import com.google.android.gms.ads.LoadAdError
@@ -42,14 +45,51 @@ class AdManager(
     var started = false
         private set
 
-    /** Start the SDK (and every mediated network) once; safe to call repeatedly. */
+    private val consent: ConsentInformation by lazy { UserMessagingPlatform.getConsentInformation(context) }
+    private val sdkStarted = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /**
+     * Ask for ad consent where the law requires it (EEA, UK, Switzerland, some US states) with
+     * Google's consent form, then start the SDK (and every mediated network). Safe to call repeatedly.
+     */
     fun start(activity: Activity) {
         this.activity = WeakReference(activity)
         if (started || isRobolectric) return
         started = true
+        val params = ConsentRequestParameters.Builder().build()
+        consent.requestConsentInfoUpdate(activity, params, {
+            UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) { err ->
+                if (err != null) Log.w(TAG, "consent form: ${err.message}")
+                if (consent.canRequestAds()) startSdk()
+            }
+        }, { err ->
+            Log.w(TAG, "consent update failed: ${err.message}")
+            if (consent.canRequestAds()) startSdk()
+        })
+        // consent given in an earlier session: start right away while the update runs
+        if (consent.canRequestAds()) startSdk()
+    }
+
+    private fun startSdk() {
+        if (!sdkStarted.compareAndSet(false, true)) return
         MobileAds.initialize(context) { status ->
             status.adapterStatusMap.forEach { (name, s) -> Log.d(TAG, "adapter $name: ${s.initializationState} ${s.description}") }
             loadInterstitial(); loadRewarded()
+        }
+    }
+
+    /** True where the player must be able to change their ad consent (shows "Ad privacy" in Settings). */
+    val privacyOptionsRequired: Boolean
+        get() = !isRobolectric && runCatching {
+            consent.privacyOptionsRequirementStatus == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
+        }.getOrDefault(false)
+
+    /** Opens Google's consent form again so the player can change their choice. */
+    fun showPrivacyOptions() {
+        val act = activity.get() ?: return
+        UserMessagingPlatform.showPrivacyOptionsForm(act) { err ->
+            if (err != null) Log.w(TAG, "privacy options: ${err.message}")
+            if (consent.canRequestAds()) startSdk()
         }
     }
 
@@ -58,7 +98,7 @@ class AdManager(
     // ------------------------------------------------------------------ interstitial
 
     private fun loadInterstitial() {
-        if (!started || loadingInterstitial || interstitial != null) return
+        if (!sdkStarted.get() || loadingInterstitial || interstitial != null) return
         loadingInterstitial = true
         InterstitialAd.load(context, BuildConfig.AD_INTERSTITIAL, AdRequest.Builder().build(), object : InterstitialAdLoadCallback() {
             override fun onAdLoaded(ad: InterstitialAd) { interstitial = ad; loadingInterstitial = false }
@@ -86,7 +126,7 @@ class AdManager(
     // ------------------------------------------------------------------ rewarded
 
     private fun loadRewarded() {
-        if (!started || loadingRewarded || rewarded != null) return
+        if (!sdkStarted.get() || loadingRewarded || rewarded != null) return
         loadingRewarded = true
         RewardedAd.load(context, BuildConfig.AD_REWARDED, AdRequest.Builder().build(), object : RewardedAdLoadCallback() {
             override fun onAdLoaded(ad: RewardedAd) { rewarded = ad; loadingRewarded = false }

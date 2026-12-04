@@ -286,8 +286,19 @@ fun SettingsPopup(graph: AppGraph, @Suppress("UNUSED_PARAMETER") assets: ThemeAs
         Toggle("Music", music) { music = it; graph.sound.setMusic(it) }
         Toggle("Vibration", haptics) { haptics = it; graph.player.hapticsOn = it; if (it) graph.haptics.play(com.funpixelnest.slots.audio.Haptic.Medium) }
         Spacer(Modifier.height(4.dp))
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        fun open(url: String) = runCatching {
+            ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SkinButton("PRIVACY POLICY", Modifier.weight(1f).height(40.dp), tone = SkinTone.Blue, textSize = 12.sp) { open(com.funpixelnest.slots.data.Links.PRIVACY) }
+            SkinButton("TERMS", Modifier.weight(1f).height(40.dp), tone = SkinTone.Blue, textSize = 12.sp) { open(com.funpixelnest.slots.data.Links.TERMS) }
+        }
+        if (graph.adManager.privacyOptionsRequired) {
+            SkinButton("AD PRIVACY OPTIONS", Modifier.fillMaxWidth().height(40.dp), tone = SkinTone.Purple, textSize = 12.sp) { graph.adManager.showPrivacyOptions() }
+        }
         SkinButton("DONE", Modifier.width(160.dp).height(46.dp), tone = SkinTone.Green, onClick = onDismiss)
-        Text("FunPixelNest", style = outlinedText(10.sp, Skin.TextSoft))
+        Text("FunPixel Slots ${com.funpixelnest.slots.BuildConfig.VERSION_NAME} · For entertainment only · No real money gambling", style = outlinedText(10.sp, Skin.TextSoft).copy(shadow = null))
     }
 }
 
